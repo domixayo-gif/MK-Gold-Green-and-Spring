@@ -1,14 +1,16 @@
 "use strict";
 
-const CACHE_NAME = "mk-gold-pwa-v1";
-const APP_SHELL = ["/", "/offline.html", "/icons/icon.svg"];
+const CACHE_NAME = "mk-gold-pwa-v2";
+const APP_ROOT = new URL("./", self.registration.scope);
+const OFFLINE_PAGE = new URL("offline.html", APP_ROOT);
+const APP_ICON = new URL("icons/icon.svg", APP_ROOT);
+const STAFF_PAGE = new URL("staff.html", APP_ROOT);
 
-// Install only the public app shell. Never cache staff pages, API responses,
-// authentication pages, or employee/visitor records.
+// Cache only the public shell. Never cache the staff portal or private data.
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(APP_SHELL))
+      .then(cache => cache.addAll([APP_ROOT.href, OFFLINE_PAGE.href, APP_ICON.href]))
       .then(() => self.skipWaiting())
   );
 });
@@ -30,17 +32,19 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Explicitly keep the staff portal online-only and out of all caches.
-  if (url.pathname === "/staff.html" || url.pathname.startsWith("/rest/") ||
-      url.pathname.startsWith("/auth/") || url.pathname.startsWith("/functions/")) {
+  // Staff login and all Supabase/API routes are online-only and never cached.
+  if (url.pathname === STAFF_PAGE.pathname ||
+      url.pathname.startsWith("/rest/") ||
+      url.pathname.startsWith("/auth/") ||
+      url.pathname.startsWith("/functions/")) {
     return;
   }
 
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request).catch(() => {
-        if (url.pathname === "/") return caches.match("/");
-        return caches.match("/offline.html");
+        if (url.pathname === APP_ROOT.pathname) return caches.match(APP_ROOT.href);
+        return caches.match(OFFLINE_PAGE.href);
       })
     );
     return;
