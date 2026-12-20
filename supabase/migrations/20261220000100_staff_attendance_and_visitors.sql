@@ -80,6 +80,24 @@ alter table public.staff_profiles enable row level security;
 alter table public.staff_attendance enable row level security;
 alter table public.visitor_logs enable row level security;
 
+-- Replace any older permissive policies on these tables. PostgreSQL combines
+-- permissive policies with OR, so leaving an old broad policy would weaken RLS.
+do $
+declare
+  policy_row record;
+begin
+  for policy_row in
+    select schemaname, tablename, policyname
+    from pg_policies
+    where schemaname = 'public'
+      and tablename in ('staff_profiles', 'staff_attendance', 'visitor_logs')
+  loop
+    execute format('drop policy %I on %I.%I',
+      policy_row.policyname, policy_row.schemaname, policy_row.tablename);
+  end loop;
+end;
+$;
+
 drop policy if exists "staff read own profile or admins read all" on public.staff_profiles;
 create policy "staff read own profile or admins read all"
 on public.staff_profiles for select to authenticated
@@ -221,8 +239,10 @@ grant select on public.staff_attendance to authenticated;
 grant select, insert on public.visitor_logs to authenticated;
 
 -- Bootstrap the first administrator manually after the migration:
--- 1. Create/sign up the owner's user in Supabase Authentication.
--- 2. Run in the Supabase SQL Editor, replacing the email:
---    update public.staff_profiles p set role = 'admin'
---    from auth.users u where p.id = u.id and lower(u.email) = lower('OWNER_EMAIL');
+-- 1. Create/invite the owner's user in Supabase Authentication.
+-- 2. In the Supabase SQL Editor, insert a profile for that exact auth user:
+--    insert into public.staff_profiles (id, full_name, role, is_active)
+--    select id, 'OWNER FULL NAME', 'admin', true from auth.users
+--    where lower(email) = lower('OWNER_EMAIL')
+--    on conflict (id) do update set role = 'admin', is_active = true;
 -- This role promotion is intentionally not exposed through the public website.
