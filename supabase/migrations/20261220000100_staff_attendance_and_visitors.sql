@@ -27,9 +27,6 @@ create table if not exists public.staff_attendance (
 
 create index if not exists staff_attendance_employee_clock_idx
   on public.staff_attendance(employee_id, clock_in desc);
-create unique index if not exists staff_attendance_one_open_shift_per_employee
-  on public.staff_attendance(employee_id) where clock_out is null;
-
 create table if not exists public.visitor_logs (
   id uuid primary key default gen_random_uuid(),
   visitor_name text not null check (length(trim(visitor_name)) between 2 and 120),
