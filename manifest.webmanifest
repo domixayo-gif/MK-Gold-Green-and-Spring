@@ -1,0 +1,28 @@
+{
+  "id": "/",
+  "name": "MK Gold Green and Spring",
+  "short_name": "MK Gold",
+  "description": "MK Gold Green and Spring — opportunities, enquiries and appointments.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "background_color": "#f7f5ed",
+  "theme_color": "#073b2b",
+  "categories": [
+    "business",
+    "lifestyle"
+  ],
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
