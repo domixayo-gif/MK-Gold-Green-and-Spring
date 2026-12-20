@@ -33,6 +33,8 @@ jobs:
           test -s supabase/migrations/20261220000100_staff_attendance_and_visitors.sql
           grep -q 'visitor_logs' staff.html
           grep -q 'visitor_check_out' staff.html
+          grep -q 'admin_delete_visitor' staff.html
+          grep -q 'admin_delete_visitor' supabase/migrations/20261220000100_staff_attendance_and_visitors.sql
           grep -q 'enable row level security' supabase/migrations/20261220000100_staff_attendance_and_visitors.sql
           grep -q 'is_staff_admin' supabase/migrations/20261220000100_staff_attendance_and_visitors.sql
           grep -q '"src": "./icons/icon.svg"' manifest.webmanifest
