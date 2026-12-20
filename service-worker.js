@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "mk-gold-pwa-v2";
+const CACHE_NAME = "mk-gold-pwa-v3-grain-brand";
 const APP_ROOT = new URL("./", self.registration.scope);
 const OFFLINE_PAGE = new URL("offline.html", APP_ROOT);
 const APP_ICON = new URL("icons/icon.svg", APP_ROOT);
