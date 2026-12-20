@@ -19,7 +19,7 @@ The migration creates/ensures:
 - Staff profiles and attendance tables with row-level security.
 - Employee-only access to personal attendance and admin-only access to the full attendance report.
 - Atomic clock-in and clock-out RPCs that prevent multiple open shifts for one employee.
-- A staff-only visitor register with check-in and check-out records.
+- A staff-only visitor register with check-in and check-out records, plus administrator-only record deletion for retention requests.
 
 The migration is designed to preserve existing records. Review the SQL before applying it to any production database.
 
@@ -60,6 +60,6 @@ Do not use real employee or visitor personal data for the first test.
 ## Privacy and operations
 
 - Visitor records include name, optional phone, purpose, optional host/notes, and arrival/departure times.
-- The business operator must choose and communicate a retention period, review access periodically, and delete records when no longer needed.
+- The business operator must choose and communicate a retention period, review access periodically, and use the administrator-only Delete control to remove records when no longer needed.
 - Avoid recording identity-document numbers, bank details, health information, or other sensitive details in visitor notes.
 - This migration does not automatically create the first administrator or deploy itself. Both are deliberate operator-controlled steps.
