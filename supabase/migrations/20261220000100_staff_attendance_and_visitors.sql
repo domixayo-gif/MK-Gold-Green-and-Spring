@@ -225,7 +225,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = public
-as $
+as $visitor_delete$
 begin
   if not public.is_staff_admin() then
     return jsonb_build_object('success', false, 'error', 'Administrator access required.');
@@ -238,7 +238,7 @@ begin
 
   return jsonb_build_object('success', true, 'visitor_id', p_visitor_id);
 end;
-$;
+$visitor_delete$;
 
 revoke all on function public.is_active_staff() from public;
 revoke all on function public.is_staff_admin() from public;
