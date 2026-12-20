@@ -220,16 +220,38 @@ begin
 end;
 $$;
 
+create or replace function public.admin_delete_visitor(p_visitor_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $
+begin
+  if not public.is_staff_admin() then
+    return jsonb_build_object('success', false, 'error', 'Administrator access required.');
+  end if;
+
+  delete from public.visitor_logs where id = p_visitor_id;
+  if not found then
+    return jsonb_build_object('success', false, 'error', 'Visitor record not found.');
+  end if;
+
+  return jsonb_build_object('success', true, 'visitor_id', p_visitor_id);
+end;
+$;
+
 revoke all on function public.is_active_staff() from public;
 revoke all on function public.is_staff_admin() from public;
 revoke all on function public.staff_clock_in() from public;
 revoke all on function public.staff_clock_out() from public;
 revoke all on function public.visitor_check_out(uuid) from public;
+revoke all on function public.admin_delete_visitor(uuid) from public;
 grant execute on function public.is_active_staff() to authenticated;
 grant execute on function public.is_staff_admin() to authenticated;
 grant execute on function public.staff_clock_in() to authenticated;
 grant execute on function public.staff_clock_out() to authenticated;
 grant execute on function public.visitor_check_out(uuid) to authenticated;
+grant execute on function public.admin_delete_visitor(uuid) to authenticated;
 
 grant select on public.staff_profiles to authenticated;
 grant select on public.staff_attendance to authenticated;
