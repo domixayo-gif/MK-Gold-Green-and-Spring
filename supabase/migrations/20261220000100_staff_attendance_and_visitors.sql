@@ -79,7 +79,7 @@ alter table public.visitor_logs enable row level security;
 
 -- Replace any older permissive policies on these tables. PostgreSQL combines
 -- permissive policies with OR, so leaving an old broad policy would weaken RLS.
-do $
+do $policies$
 declare
   policy_row record;
 begin
@@ -93,7 +93,7 @@ begin
       policy_row.policyname, policy_row.schemaname, policy_row.tablename);
   end loop;
 end;
-$;
+$policies$;
 
 drop policy if exists "staff read own profile or admins read all" on public.staff_profiles;
 create policy "staff read own profile or admins read all"
