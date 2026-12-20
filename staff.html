@@ -289,6 +289,9 @@ async function loadVisitors() {
       "</td><td>" + (row.check_out_at ? "Completed" :
         "<button type='button' class='secondary visitor-checkout' data-visitor-id='" +
         escapeHtml(row.id) + "'>Check Out</button>") +
+      (currentProfile.role === "admin" ?
+        " <button type='button' class='danger visitor-delete' data-visitor-id='" +
+        escapeHtml(row.id) + "'>Delete</button>" : "") +
       "</td></tr>").join("")
     : "<tr><td colspan='6'>No visitors recorded yet.</td></tr>";
 }
@@ -307,6 +310,24 @@ async function checkOutVisitor(visitorId) {
     return;
   }
   message("Visitor checked out successfully.");
+  await loadVisitors();
+}
+
+async function deleteVisitor(visitorId) {
+  if (!window.confirm("Delete this visitor record? This cannot be undone.")) return;
+  clearMessage();
+  const {data, error} = await client.rpc("admin_delete_visitor", {
+    p_visitor_id: visitorId
+  });
+  if (error) {
+    message("Could not delete visitor record: " + error.message);
+    return;
+  }
+  if (data && data.success === false) {
+    message(data.error || "Visitor deletion failed.");
+    return;
+  }
+  message("Visitor record deleted.");
   await loadVisitors();
 }
 
@@ -383,8 +404,12 @@ $("visitorForm").addEventListener("submit", async event => {
 });
 
 $("visitorRecords").addEventListener("click", event => {
-  const button = event.target.closest(".visitor-checkout");
-  if (button && button.dataset.visitorId) checkOutVisitor(button.dataset.visitorId);
+  const checkout = event.target.closest(".visitor-checkout");
+  const remove = event.target.closest(".visitor-delete");
+  if (checkout && checkout.dataset.visitorId) checkOutVisitor(checkout.dataset.visitorId);
+  if (remove && remove.dataset.visitorId && currentProfile.role === "admin") {
+    deleteVisitor(remove.dataset.visitorId);
+  }
 });
 $("visitorRefreshButton").addEventListener("click", loadVisitors);
 
