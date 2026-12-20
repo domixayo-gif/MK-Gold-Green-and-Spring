@@ -15,8 +15,10 @@ jobs:
           node-version: 22
       - name: Validate web app manifest
         run: node -e "const m=JSON.parse(require('node:fs').readFileSync('manifest.webmanifest','utf8')); if(!m.name || !m.start_url || !m.display || !m.icons?.length) process.exit(1); console.log('Manifest OK:', m.name)"
-      - name: Check service worker JavaScript syntax
-        run: node --check service-worker.js
+      - name: Check JavaScript syntax
+        run: |
+          node --check service-worker.js
+          node .github/scripts/check-inline-js.mjs
       - name: Check required PWA and safety files
         run: |
           test -s index.html
@@ -27,4 +29,11 @@ jobs:
           grep -q 'rel="manifest"' index.html
           grep -q 'serviceWorker.register' index.html
           grep -q 'staff.html' service-worker.js
-          echo "PWA files and staff-cache exclusion checks passed."
+          test -s privacy.html
+          test -s supabase/migrations/20261220000100_staff_attendance_and_visitors.sql
+          grep -q 'visitor_logs' staff.html
+          grep -q 'visitor_check_out' staff.html
+          grep -q 'enable row level security' supabase/migrations/20261220000100_staff_attendance_and_visitors.sql
+          grep -q 'is_staff_admin' supabase/migrations/20261220000100_staff_attendance_and_visitors.sql
+          grep -q '"src": "./icons/icon.svg"' manifest.webmanifest
+          echo "PWA, privacy, staff, and visitor files checks passed."

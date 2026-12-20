@@ -73,6 +73,32 @@ footer{text-align:center;padding:20px;color:#657368;font-size:13px}
 </div>
 </section>
 
+<section id="visitorCard" class="card">
+<h2>Visitor Register</h2>
+<p class="note">Record visitor arrivals and departures. Collect only information needed for reception and safety.</p>
+<form id="visitorForm">
+<label for="visitorName">Visitor full name</label>
+<input id="visitorName" maxlength="120" autocomplete="off" required>
+<label for="visitorPhone">Phone number (optional)</label>
+<input id="visitorPhone" maxlength="40" inputmode="tel" autocomplete="off">
+<label for="visitorPurpose">Reason for visit</label>
+<input id="visitorPurpose" maxlength="500" required>
+<label for="visitorHost">Person or department to visit (optional)</label>
+<input id="visitorHost" maxlength="120">
+<label for="visitorNotes">Notes (optional)</label>
+<input id="visitorNotes" maxlength="1000">
+<button id="visitorSaveButton" type="submit">Register Visitor</button>
+</form>
+<h3>Recent Visitors</h3>
+<button id="visitorRefreshButton" class="secondary" type="button">Refresh Visitor Register</button>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Visitor</th><th>Purpose</th><th>Host</th><th>Check In</th><th>Check Out</th><th>Action</th></tr></thead>
+<tbody id="visitorRecords"><tr><td colspan="6">Loading visitor register...</td></tr></tbody>
+</table>
+</div>
+</section>
+
 <section id="adminPanel" class="card hidden">
 <h2>Create Employee Account</h2>
 <form id="employeeForm">
@@ -158,7 +184,7 @@ async function loadDashboard(user) {
   $("roleText").textContent = "Account role: " + profile.role;
   $("adminPanel").classList.toggle("hidden", profile.role !== "admin");
 
-  await loadAttendance();
+  await Promise.all([loadAttendance(), loadVisitors()]);
 }
 
 async function loadAttendance() {
@@ -238,6 +264,52 @@ async function loadAdminReport() {
     : "<tr><td colspan='3'>No attendance records yet.</td></tr>";
 }
 
+async function loadVisitors() {
+  if (!currentUser || !currentProfile) return;
+  $("visitorRecords").innerHTML = "<tr><td colspan='6'>Loading visitor register...</td></tr>";
+  const {data: rows, error} = await client
+    .from("visitor_logs")
+    .select("id,visitor_name,phone,purpose,host_name,check_in_at,check_out_at")
+    .order("check_in_at", {ascending:false})
+    .limit(100);
+
+  if (error) {
+    $("visitorRecords").innerHTML = "<tr><td colspan='6'>Could not load visitor register.</td></tr>";
+    message("Visitor register error: " + error.message);
+    return;
+  }
+
+  $("visitorRecords").innerHTML = rows && rows.length
+    ? rows.map(row => "<tr><td>" + escapeHtml(row.visitor_name) +
+      (row.phone ? "<br><span class='note'>" + escapeHtml(row.phone) + "</span>" : "") +
+      "</td><td>" + escapeHtml(row.purpose) +
+      "</td><td>" + escapeHtml(row.host_name || "—") +
+      "</td><td>" + escapeHtml(showTime(row.check_in_at)) +
+      "</td><td>" + escapeHtml(showTime(row.check_out_at)) +
+      "</td><td>" + (row.check_out_at ? "Completed" :
+        "<button type='button' class='secondary visitor-checkout' data-visitor-id='" +
+        escapeHtml(row.id) + "'>Check Out</button>") +
+      "</td></tr>").join("")
+    : "<tr><td colspan='6'>No visitors recorded yet.</td></tr>";
+}
+
+async function checkOutVisitor(visitorId) {
+  clearMessage();
+  const {data, error} = await client.rpc("visitor_check_out", {
+    p_visitor_id: visitorId
+  });
+  if (error) {
+    message("Could not check out visitor: " + error.message);
+    return;
+  }
+  if (data && data.success === false) {
+    message(data.error || "Visitor check-out failed.");
+    return;
+  }
+  message("Visitor checked out successfully.");
+  await loadVisitors();
+}
+
 async function runClockAction(action) {
   clearMessage();
   $("clockInButton").disabled = true;
@@ -285,6 +357,36 @@ $("logoutButton").addEventListener("click", async () => {
     $("loginPassword").value = "";
   }
 });
+
+$("visitorForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  clearMessage();
+  $("visitorSaveButton").disabled = true;
+  try {
+    const {data, error} = await client.from("visitor_logs").insert({
+      visitor_name: $("visitorName").value.trim(),
+      phone: $("visitorPhone").value.trim() || null,
+      purpose: $("visitorPurpose").value.trim(),
+      host_name: $("visitorHost").value.trim() || null,
+      notes: $("visitorNotes").value.trim() || null,
+      created_by: currentUser.id
+    });
+    if (error) throw error;
+    $("visitorForm").reset();
+    message("Visitor registered successfully.");
+    await loadVisitors();
+  } catch (error) {
+    message("Visitor registration failed: " + errorText(error));
+  } finally {
+    $("visitorSaveButton").disabled = false;
+  }
+});
+
+$("visitorRecords").addEventListener("click", event => {
+  const button = event.target.closest(".visitor-checkout");
+  if (button && button.dataset.visitorId) checkOutVisitor(button.dataset.visitorId);
+});
+$("visitorRefreshButton").addEventListener("click", loadVisitors);
 
 $("clockInButton").addEventListener("click", () => runClockAction("staff_clock_in"));
 $("clockOutButton").addEventListener("click", () => runClockAction("staff_clock_out"));
