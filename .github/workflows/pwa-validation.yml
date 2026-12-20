@@ -1,0 +1,30 @@
+name: PWA validation
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  validate-pwa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate web app manifest
+        run: node -e "const m=JSON.parse(require('node:fs').readFileSync('manifest.webmanifest','utf8')); if(!m.name || !m.start_url || !m.display || !m.icons?.length) process.exit(1); console.log('Manifest OK:', m.name)"
+      - name: Check service worker JavaScript syntax
+        run: node --check service-worker.js
+      - name: Check required PWA and safety files
+        run: |
+          test -s index.html
+          test -s manifest.webmanifest
+          test -s service-worker.js
+          test -s offline.html
+          test -s icons/icon.svg
+          grep -q 'rel="manifest"' index.html
+          grep -q 'serviceWorker.register' index.html
+          grep -q 'staff.html' service-worker.js
+          echo "PWA files and staff-cache exclusion checks passed."

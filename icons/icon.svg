@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#073b2b"/>
+  <circle cx="256" cy="256" r="190" fill="none" stroke="#d9b65d" stroke-width="12"/>
+  <text x="256" y="282" text-anchor="middle" font-family="Georgia,serif" font-size="174" font-weight="bold" fill="#d9b65d">MK</text>
+  <path d="M145 330h222" stroke="#d9b65d" stroke-width="8" stroke-linecap="round"/>
+  <text x="256" y="374" text-anchor="middle" font-family="Arial,sans-serif" font-size="27" letter-spacing="7" fill="#f7f5ed">GOLD</text>
+</svg>
