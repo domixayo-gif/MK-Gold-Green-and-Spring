@@ -1,10 +1,10 @@
 {
-  "id": "/",
+  "id": "./",
   "name": "MK Gold Green and Spring",
   "short_name": "MK Gold",
   "description": "MK Gold Green and Spring — opportunities, enquiries and appointments.",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "display_override": [
     "standalone",
