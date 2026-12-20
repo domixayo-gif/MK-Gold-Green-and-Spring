@@ -5,6 +5,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#073b2b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/icon.svg">
 <meta name="description" content="MK Gold Green and Spring — job enquiries, scholarships, international assistance and appointments.">
 <title>MK Gold Green and Spring</title>
 
@@ -493,6 +499,7 @@ dialog::backdrop { background: #001a10b8; }
       <div class="actions">
         <a href="#jobs" class="btn gold">Explore opportunities</a>
         <a href="#appointments" class="btn outline">Request appointment</a>
+        <button type="button" class="btn gold" id="installAppButton">Install MK Gold App</button>
       </div>
 
       <p class="notice">
@@ -679,13 +686,13 @@ dialog::backdrop { background: #001a10b8; }
       <div class="eyebrow">PRIVATE STAFF WORKSPACE</div>
       <h2>Staff attendance portal</h2>
       <p>
-        The planned staff portal will let employees sign in, clock in and out,
-        and review their own attendance history. Authorised managers will
-        have access to staff records.
+        Employees can use the private staff portal to sign in, clock in and out,
+        and review their own attendance history. Authorised managers can
+        manage employee accounts and review attendance records.
       </p>
       <p class="notice">
-        Secure login, attendance records and the admin dashboard still need
-        to be connected to Firebase before use.
+        Staff access is provided through a separate, login-protected Supabase portal.
+        Only invited employees should receive accounts. Keep staff credentials private.
       </p>
     </div>
 
@@ -693,11 +700,12 @@ dialog::backdrop { background: #001a10b8; }
       <div class="eyebrow">STAFF ACCESS</div>
       <h3>Staff sign-in</h3>
       <p>The secure portal is not activated in this first version.</p>
-      <button class="btn gold" id="staffInfoButton">View setup information</button>
+      <a class="btn gold" href="/staff.html">Open secure staff portal</a>
+      <button class="btn outline" id="staffInfoButton" type="button">Staff access information</button>
       <p id="staffInfo" class="notice" hidden>
-        Next, configure Firebase Authentication and secure database rules.
-        Employee accounts must be created by an authorised administrator.
-        No password should be stored in this public website file.
+        Staff sign-in uses Supabase Authentication. Employee accounts should be
+        created only by an authorised administrator. Do not share staff
+        passwords or expose administrative credentials.
       </p>
     </div>
   </section>
@@ -915,6 +923,48 @@ const month = String(localDate.getMonth() + 1).padStart(2, "0");
 const day = String(localDate.getDate()).padStart(2, "0");
 
 dateInput.min = year + "-" + month + "-" + day;
+
+/* Installable PWA support. Staff pages and authenticated data are never cached. */
+let deferredInstallPrompt = null;
+const installButton = document.getElementById("installAppButton");
+const isStandalone = window.matchMedia("(display-mode: standalone)").matches ||
+  window.navigator.standalone === true;
+
+if (isStandalone) {
+  installButton.textContent = "MK Gold App Installed";
+  installButton.disabled = true;
+}
+
+window.addEventListener("beforeinstallprompt", function(event) {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  installButton.hidden = false;
+});
+
+installButton.addEventListener("click", async function() {
+  if (isStandalone) return;
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    return;
+  }
+  const isAppleMobile = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+  if (isAppleMobile) {
+    alert('To install MK Gold: tap the Share button in Safari, then choose "Add to Home Screen", and tap Add.');
+  } else {
+    alert('Open this website in Chrome or another supported browser, then use the browser menu and choose "Install app" or "Add to Home screen".');
+  }
+});
+
+if ("serviceWorker" in navigator && window.isSecureContext) {
+  window.addEventListener("load", function() {
+    navigator.serviceWorker.register("/service-worker.js").catch(function(error) {
+      console.error("PWA service worker registration failed:", error);
+    });
+  });
+}
+
 </script>
 
 </body>
